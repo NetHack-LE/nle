@@ -96,7 +96,8 @@ add_compile_definitions(
   DEFAULT_WINDOW_SYS="rl"
   DLB
   NOCWD_ASSUMPTIONS
-  NO_TERMCAP_HEADERS)
+  NO_TERMCAP_HEADERS
+  TILES_IN_GLYPHMAP)
 
 set(NLE_SRC ${nle_SOURCE_DIR}/src)
 set(NLE_INC ${nle_SOURCE_DIR}/include)
@@ -193,7 +194,7 @@ add_library(tmt STATIC "third_party/libtmt/tmt.c")
 set_target_properties(tmt PROPERTIES C_STANDARD 11)
 
 # libnethack library
-add_library(nethack SHARED ${NETHACK_SRC})
+add_library(nethack SHARED ${NETHACK_SRC} ${NLE_SRC_GEN}/tile.c)
 add_dependencies(nethack util dat lua_support)
 set_target_properties(nethack PROPERTIES CXX_STANDARD 14 SUFFIX ".so")
 target_compile_options(

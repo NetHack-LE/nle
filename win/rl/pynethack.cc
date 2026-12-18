@@ -11,6 +11,7 @@
 #define digit nethack_digit
 
 extern "C" {
+#include "display.h" // Needed for the NH5 glyph macros.
 #include "hack.h"
 #include "permonst.h"
 // #include "pm.h" // File generated during NetHack compilation.
@@ -27,8 +28,9 @@ extern "C" {
 #undef min
 #undef max
 
-extern short glyph2tile[];   /* in tile.c (made from tilemap.c) */
-extern int total_tiles_used; /* also in tile.c */
+short glyph2tile[MAX_GLYPH];
+extern int total_tiles_used;          /* from tile.c */
+extern glyph_map glyphmap[MAX_GLYPH]; /* also in tile.c */
 
 /* Copy from dungeon.c. Necessary to add tile.c.
    Can't add dungeon.c itself as it pulls in too much. */
@@ -55,6 +57,64 @@ on_level(d_level *lev1, d_level *lev2)
                       && lev1->dlevel == lev2->dlevel);
 }
 /* End of copy from dungeon.c */
+
+/* Copied from NH5 glyphs.c for the same reason as above */
+int
+glyph_to_cmap(int glyph)
+{
+    if (glyph == GLYPH_CMAP_STONE_OFF)
+        return S_stone;
+    else if (glyph_is_cmap_main(glyph))
+        return (glyph - GLYPH_CMAP_MAIN_OFF) + S_vwall;
+    else if (glyph_is_cmap_mines(glyph))
+        return (glyph - GLYPH_CMAP_MINES_OFF) + S_vwall;
+    else if (glyph_is_cmap_gehennom(glyph))
+        return (glyph - GLYPH_CMAP_GEH_OFF) + S_vwall;
+    else if (glyph_is_cmap_knox(glyph))
+        return (glyph - GLYPH_CMAP_KNOX_OFF) + S_vwall;
+    else if (glyph_is_cmap_sokoban(glyph))
+        return (glyph - GLYPH_CMAP_SOKO_OFF) + S_vwall;
+    else if (glyph_is_cmap_a(glyph))
+        return (glyph - GLYPH_CMAP_A_OFF) + S_ndoor;
+    else if (glyph_is_cmap_altar(glyph))
+        return S_altar;
+    else if (glyph_is_cmap_b(glyph))
+        return (glyph - GLYPH_CMAP_B_OFF) + S_grave;
+    else if (glyph_is_cmap_c(glyph))
+        return (glyph - GLYPH_CMAP_C_OFF) + S_digbeam;
+    else if (glyph_is_cmap_zap(glyph))
+        return ((glyph - GLYPH_ZAP_OFF) % 4) + S_vbeam;
+    else if (glyph_is_swallow(glyph))
+        return glyph_to_swallow(glyph) + S_sw_tl;
+    else if (glyph_is_explosion(glyph))
+        return glyph_to_explosion(glyph) + S_expl_tl;
+    else
+        return MAXPCHARS; /* MAXPCHARS is legal array index because
+                           * of trailing fencepost entry */
+}
+
+/* Borrowed from hacklib.c, again for reasons */
+void
+nh_snprintf(const char *func UNUSED, int line UNUSED, char *str, size_t size,
+            const char *fmt, ...)
+{
+    va_list ap;
+    int n;
+
+    va_start(ap, fmt);
+    n = vsnprintf(str, size, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t) n >= size) { /* is there a problem? */
+#if 0
+TODO: add set_impossible(), impossible -> func pointer,
+ test funcpointer before call
+        impossible("snprintf %s: func %s, file line %d",
+                   (n < 0) ? "format error" : "overflow",
+                   func, line);
+#endif
+        str[size - 1] = '\0'; /* make sure it is nul terminated */
+    }
+}
 
 namespace py = pybind11;
 using namespace py::literals;
@@ -380,6 +440,11 @@ class Nethack
     boolean
     setup_tileset(std::array<std::string, 3> tilefiles)
     {
+        /* Initialize the glyph to tile mapping */
+        for (int glyph = 0; glyph < MAX_GLYPH; glyph++) {
+            glyph2tile[glyph] = glyphmap[glyph].tileidx;
+        }
+
         tileset =
             (tile_t *) calloc(sizeof(tile_t), (size_t) total_tiles_used);
         if (!tileset) {

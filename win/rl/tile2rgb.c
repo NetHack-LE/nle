@@ -6,10 +6,6 @@
 
 #include "tile2rgb.h"
 
-/* defined in tile.c, a generated file */
-extern short glyph2tile[];
-extern int total_tiles_used;
-
 /*
 Basically want to open the files, read the pixels and be done with it.
 Returns the number of files read sucessfully, so 0 == failure.
